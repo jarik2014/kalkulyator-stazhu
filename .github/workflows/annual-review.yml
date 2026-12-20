@@ -1,0 +1,45 @@
+name: Щорічна перевірка актуальності даних
+
+on:
+  schedule:
+    # 1 січня, 06:00 UTC — нагадування перевірити константи нового року
+    - cron: '0 6 1 1 *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const year = new Date().getUTCFullYear();
+            const title = `Перевірити актуальність даних на ${year} рік`;
+            const { data: existing } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100
+            });
+            if (existing.some(i => i.title === title)) {
+              core.info('Issue вже існує: ' + title);
+              return;
+            }
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title,
+              body: [
+                'Настав новий рік — перевірте константи в `assets/engine.js` та на сторінках:',
+                '',
+                '- вимоги до стажу для пенсії: 60 років — 33 (2026) → 34 (2027) → 35 (2028); 63 роки — 23 → 24 → 25; 65 років — 15;',
+                '- прожитковий мінімум і мінімальна зарплата (для згадок про ЄСВ);',
+                '- посилання на законодавство та формулювання на сторінках.',
+                '',
+                'Оновити: `assets/engine.js` (блок req), `stazh-dlya-pensii-2026.html` (таблиця), за потреби — `pravyla.html`.',
+                'Після змін: `node tests/engine.test.cjs` і коміт.'
+              ].join('\n')
+            });

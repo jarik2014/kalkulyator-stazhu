@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://jarik2014.github.io/kalkulyator-stazhu/sitemap.xml
